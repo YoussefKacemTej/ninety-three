@@ -61,3 +61,7 @@ news) and **Explore the data** (everything below).
   in, and the race links to the official PDF.
 - Photos and flags come from motogp.com and belong to their owners. Unofficial fan project for personal,
   non-commercial use. Not affiliated with MotoGP or Dorna.
+
+## Track layouts
+
+Outlines for 11 circuits come from the f1-circuits dataset (MIT). The other 18 MotoGP tracks are built by `python build_tracks.py` from OpenStreetMap race-track lines (© OpenStreetMap contributors, ODbL): it keeps the closed loop closest to the official lap length and starts it by the pit lane. The result is saved in `data/tracks.geojson`, so the app never needs the map server at runtime.

@@ -24,7 +24,7 @@ COORDS = {
     "Autodromo Internazionale del Mugello": (43.9975, 11.3719),
     "Autódromo Internacional de Goiânia - Ayrton Senna": (-16.7197, -49.1914),
     "Autódromo Internacional do Algarve": (37.2270, -8.6267),
-    "Balaton Park Circuit": (46.9790, 18.0600),
+    "Balaton Park Circuit": (47.0067, 18.1998),
     "Buddh International Circuit": (28.3487, 77.5331),
     "CREDITAS Autodrom Brno": (49.2036, 16.4444),
     "Chang International Circuit": (14.9580, 103.0850),
@@ -84,19 +84,37 @@ def _features() -> list[dict]:
     return feats
 
 
+LOCAL = Path(__file__).with_name("data") / "tracks.geojson"  # built by build_tracks.py from OpenStreetMap
+
+
+@lru_cache(maxsize=1)
+def _local() -> dict[str, dict]:
+    if not LOCAL.exists():
+        return {}
+    out = {}
+    for f in json.loads(LOCAL.read_text(encoding="utf-8"))["features"]:
+        pts = f["geometry"]["coordinates"]
+        f["_lat"] = sum(c[1] for c in pts) / len(pts)
+        f["_lon"] = sum(c[0] for c in pts) / len(pts)
+        out[f["properties"]["Name"]] = f
+    return out
+
+
 @lru_cache(maxsize=64)
 def match(name: str | None) -> dict | None:
-    """The outline of the named circuit, if the open dataset has it."""
+    """The outline of the named circuit: the F1 dataset, else the OpenStreetMap build."""
     c = coords(name)
     if not c:
         return None
+    name = (name or "").strip()
+    local = _local().get(name) or _local().get(ALIASES.get(name, ""))
     lat, lon = c
     best, best_km = None, MAX_MATCH_KM
     for f in _features():
         km = math.hypot(f["_lat"] - lat, (f["_lon"] - lon) * math.cos(math.radians(lat))) * 111.0
         if km < best_km:
             best, best_km = f, km
-    return best
+    return best or local
 
 
 def length_km(feature: dict | None) -> float | None:

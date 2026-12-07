@@ -1271,7 +1271,7 @@ RACES_CSS = """
 .rl-season .sum small { color: #8A8A99; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
 .rl-season .champ { background: #F5C542; color: #111; font-weight: 900; font-size: .7rem; letter-spacing: .12em;
                     padding: 4px 10px; border-radius: 99px; text-transform: uppercase; }
-.rl-row { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px);
+.rl-row { display: grid; grid-template-columns: 44px 34px 64px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px);
           align-items: center; gap: 14px; padding: 10px 16px; border-radius: 12px; background: #15151C;
           border: 1px solid #1F1F29; margin-bottom: 6px; transition: border-color .15s, background .15s; }
 .rl-row:hover { border-color: #3A3A48; background: #191921; }
@@ -1280,6 +1280,9 @@ RACES_CSS = """
 .rl-row .rnd { color: #6E6E80; font-weight: 800; font-size: .8rem; text-align: center; }
 .rl-row .rnd b { display: block; color: #C8C8D4; font-size: 1.05rem; }
 .rl-row img.flag { width: 30px; height: 20px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.rl-row .trk { height: 40px; display: flex; align-items: center; justify-content: center; }
+.rl-row .trk svg { width: 64px; height: 40px; overflow: visible; }
+.rl-row:hover .trk svg path.c { stroke: #ACC; }
 .rl-row .ev { min-width: 0; } .rl-row .ev b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rl-row .ev small { color: #8A8A99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .rl-row .grid { color: #A0A0B0; font-size: .85rem; } .rl-row .grid b { color: #fff; }
@@ -1299,11 +1302,11 @@ RACES_CSS = """
 .rl-row .ic .pl { background: rgba(245,197,66,.16); color: #F5C542; } .rl-row .ic .fl { background: rgba(176,132,255,.16); color: #B084FF; }
 .rl-row .wn { color: #8A8A99; font-size: .82rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rl-row .wn b { color: #C8C8D4; font-weight: 700; }
-.rl-head { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px); gap: 14px;
+.rl-head { display: grid; grid-template-columns: 44px 34px 64px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px); gap: 14px;
            padding: 0 16px 4px; color: #6E6E80; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
 .rl-legend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: #8A8A99; font-size: .8rem; margin: 6px 0 4px; }
 .rl-legend span { display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 1100px) { .rl-row, .rl-head { grid-template-columns: 40px 30px minmax(0,1fr) 110px 54px; }
+@media (max-width: 1100px) { .rl-row, .rl-head { grid-template-columns: 40px 30px 52px minmax(0,1fr) 110px 54px; }
   .rl-row .grid, .rl-row .ic, .rl-row .wn, .rl-head .hide { display: none; } .rl-season .sum { display: none; } }
 </style>
 """.replace("#ACC", A)
@@ -1321,6 +1324,12 @@ def result_badge(r: dict | None, small: bool = False) -> str:
     if res in ("Absent", "DNS"):
         return f'<span class="badge out{sm}">{"DNS" if res == "DNS" else "OUT"}</span>'
     return f'<span class="badge dnf{sm}">{esc(res)}</span>'
+
+
+@st.cache_data(show_spinner=False)
+def track_icon(circuit: str) -> str:
+    """Small outline of the circuit for the race log (empty where no outline exists)."""
+    return circuits.outline_svg(circuits.match(circuit), 64, 40, "#C8C8D4", stroke_width=2, pad=3)
 
 
 @st.cache_data(show_spinner=False)
@@ -1357,7 +1366,8 @@ def race_row(gp: dict | None, spr: dict | None) -> str:
     flag = circuits.flag_url(main.get("country")) or circuits.flag_url(circuit_country().get(main["circuit"]))
     date = pd.Timestamp(main["date"]).strftime("%d %b")
     return (f'<div class="rl-row {cls}"><div class="rnd">R<b>{int(main["round"])}</b></div>'
-            + (f'<img class="flag" src="{esc(flag)}" alt="">' if flag else '<span></span>') +
+            + (f'<img class="flag" src="{esc(flag)}" alt="">' if flag else '<span></span>')
+            + f'<div class="trk" title="{esc(main["circuit"])}">{track_icon(main["circuit"])}</div>' +
             f'<div class="ev"><b>{esc(main["event"])}</b><small>{esc(main["circuit"])} · {date}</small></div>'
             f'<div class="grid">{grid}</div><div class="res">{res}</div>'
             f'<div class="pts">{pts:g}<small> pts</small></div><div class="ic">{icons}</div>'
@@ -1451,7 +1461,7 @@ def render_all_races() -> None:
             spr = sub[sub["session"] == "SPR"]
             rows.append(race_row(gp.iloc[0].to_dict() if len(gp) else None,
                                  spr.iloc[0].to_dict() if len(spr) else None))
-        header = ('<div class="rl-head"><div>Rnd</div><div></div><div>Grand Prix</div><div class="hide">Grid</div>'
+        header = ('<div class="rl-head"><div>Rnd</div><div></div><div>Track</div><div>Grand Prix</div><div class="hide">Grid</div>'
                   '<div>Result</div><div style="text-align:right">Points</div><div class="hide"></div>'
                   '<div class="hide">Winner</div></div>')
         st.markdown(head + header + "".join(rows), unsafe_allow_html=True)
@@ -1763,5 +1773,5 @@ nav.run()
 
 st.sidebar.caption(f"Data: the public MotoGP results service (updated {career.raw()['built'][:10]}). "
                    "Rider photos and flags: motogp.com. News: Google News. Circuit outlines: "
-                   "[f1-circuits](https://github.com/bacinger/f1-circuits) (MIT). Everything else is drawn by the app. "
+                   "[f1-circuits](https://github.com/bacinger/f1-circuits) (MIT) and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL). Everything else is drawn by the app. "
                    "Unofficial fan project, not affiliated with MotoGP or Dorna.")
