@@ -1258,40 +1258,203 @@ def render_news() -> None:
 
 # ---------- all races page ----------
 
+RACES_CSS = """
+<style>
+.rl-filters [data-baseweb="tag"] { max-width: 90px; }
+.rl-season { display: flex; align-items: center; gap: 18px; margin: 34px 0 10px; padding: 16px 20px; border-radius: 16px;
+             background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 28%, #15151C), #15151C 70%);
+             border: 1px solid #262632; border-left: 5px solid var(--tc); position: sticky; top: 56px; z-index: 5; }
+.rl-season .y { font-size: 2.4rem; font-weight: 900; font-style: italic; line-height: 1; }
+.rl-season .t { line-height: 1.25; } .rl-season .t b { font-size: 1.05rem; } .rl-season .t small { color: #A0A0B0; display: block; }
+.rl-season .sum { margin-left: auto; display: flex; gap: 22px; }
+.rl-season .sum div { text-align: center; line-height: 1; } .rl-season .sum b { font-size: 1.4rem; font-weight: 900; display: block; }
+.rl-season .sum small { color: #8A8A99; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+.rl-season .champ { background: #F5C542; color: #111; font-weight: 900; font-size: .7rem; letter-spacing: .12em;
+                    padding: 4px 10px; border-radius: 99px; text-transform: uppercase; }
+.rl-row { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px);
+          align-items: center; gap: 14px; padding: 10px 16px; border-radius: 12px; background: #15151C;
+          border: 1px solid #1F1F29; margin-bottom: 6px; transition: border-color .15s, background .15s; }
+.rl-row:hover { border-color: #3A3A48; background: #191921; }
+.rl-row.win { background: linear-gradient(90deg, rgba(245,197,66,.10), #15151C 45%); border-color: rgba(245,197,66,.25); }
+.rl-row.missed { opacity: .55; }
+.rl-row .rnd { color: #6E6E80; font-weight: 800; font-size: .8rem; text-align: center; }
+.rl-row .rnd b { display: block; color: #C8C8D4; font-size: 1.05rem; }
+.rl-row img.flag { width: 30px; height: 20px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.rl-row .ev { min-width: 0; } .rl-row .ev b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-row .ev small { color: #8A8A99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.rl-row .grid { color: #A0A0B0; font-size: .85rem; } .rl-row .grid b { color: #fff; }
+.rl-row .grid .pole { color: #F5C542; font-weight: 800; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 32px; padding: 0 10px;
+         border-radius: 9px; font-weight: 900; font-size: 1rem; background: #262632; color: #fff; }
+.badge.p1 { background: #F5C542; color: #111; } .badge.pod { background: #ACC; }
+.badge.top10 { background: #2E2E3C; } .badge.dnf { background: transparent; border: 1.5px solid #FF9C84; color: #FF9C84; font-size: .8rem; }
+.badge.out { background: transparent; border: 1.5px dashed #4A4A5C; color: #6E6E80; font-size: .75rem; }
+.badge.sm { min-width: 38px; height: 24px; font-size: .78rem; border-radius: 7px; padding: 0 7px; }
+.rl-row .res { display: flex; align-items: center; gap: 6px; }
+.rl-row .res .spr { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.rl-row .res .spr i { font-style: normal; font-size: .55rem; letter-spacing: .12em; color: #6E6E80; font-weight: 800; }
+.rl-row .pts { font-weight: 800; text-align: right; } .rl-row .pts small { color: #6E6E80; font-weight: 600; }
+.rl-row .ic { display: flex; gap: 5px; }
+.rl-row .ic span { font-size: .62rem; font-weight: 900; padding: 3px 6px; border-radius: 5px; letter-spacing: .06em; }
+.rl-row .ic .pl { background: rgba(245,197,66,.16); color: #F5C542; } .rl-row .ic .fl { background: rgba(176,132,255,.16); color: #B084FF; }
+.rl-row .wn { color: #8A8A99; font-size: .82rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-row .wn b { color: #C8C8D4; font-weight: 700; }
+.rl-head { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) 92px 110px 58px 64px minmax(0, 180px); gap: 14px;
+           padding: 0 16px 4px; color: #6E6E80; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
+.rl-legend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; color: #8A8A99; font-size: .8rem; margin: 6px 0 4px; }
+.rl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 1100px) { .rl-row, .rl-head { grid-template-columns: 40px 30px minmax(0,1fr) 110px 54px; }
+  .rl-row .grid, .rl-row .ic, .rl-row .wn, .rl-head .hide { display: none; } .rl-season .sum { display: none; } }
+</style>
+""".replace("#ACC", A)
+
+
+def result_badge(r: dict | None, small: bool = False) -> str:
+    sm = " sm" if small else ""
+    if r is None:
+        return ""
+    res, pos = r.get("result"), r.get("position")
+    if res == "Finished" and pd.notna(pos):
+        p = int(pos)
+        cls = "p1" if p == 1 else "pod" if p <= 3 else "top10" if p <= 10 else ""
+        return f'<span class="badge {cls}{sm}">P{p}</span>'
+    if res in ("Absent", "DNS"):
+        return f'<span class="badge out{sm}">{"DNS" if res == "DNS" else "OUT"}</span>'
+    return f'<span class="badge dnf{sm}">{esc(res)}</span>'
+
+
+@st.cache_data(show_spinner=False)
+def circuit_country() -> dict[str, str]:
+    """Country of each circuit, for events without one (the 'European' GP is coded EU)."""
+    r = career.races()
+    r = r[r["country"].map(lambda c: bool(circuits.flag_url(c)))]
+    return r.groupby("circuit")["country"].agg(lambda c: c.mode().iat[0]).to_dict()
+
+
+def race_row(gp: dict | None, spr: dict | None) -> str:
+    main = gp or spr
+    started = main["result"] not in ("Absent", "DNS")
+    cls = "win" if main.get("position") == 1 and main["result"] == "Finished" else ("missed" if not started else "")
+    grid = ""
+    if started and pd.notna(main.get("grid")):
+        grid = f'from <b>P{int(main["grid"])}</b>'
+        if main.get("pole"):
+            grid = '<span class="pole">● Pole</span>'
+    elif not started:
+        grid = "did not race"
+    res = result_badge(gp)
+    if spr is not None and gp is not None:
+        res += f'<div class="spr"><i>SPRINT</i>{result_badge(spr, small=True)}</div>'
+    elif gp is None:
+        res = f'{result_badge(spr)}<div class="spr"><i>SPRINT</i></div>'
+    pts = sum(float(x["points"]) for x in (gp, spr) if x is not None and pd.notna(x.get("points")))
+    icons = ("<span class='pl'>POLE</span>" if main.get("pole") else "") + \
+            ("<span class='fl'>FL</span>" if (gp or {}).get("fastest_lap") else "")
+    if main.get("position") == 1 and main["result"] == "Finished":
+        winner = "<b>Won it</b>"
+    else:
+        winner = f'won by <b>{esc(main.get("winner") or "?")}</b>' if main.get("winner") else ""
+    flag = circuits.flag_url(main.get("country")) or circuits.flag_url(circuit_country().get(main["circuit"]))
+    date = pd.Timestamp(main["date"]).strftime("%d %b")
+    return (f'<div class="rl-row {cls}"><div class="rnd">R<b>{int(main["round"])}</b></div>'
+            + (f'<img class="flag" src="{esc(flag)}" alt="">' if flag else '<span></span>') +
+            f'<div class="ev"><b>{esc(main["event"])}</b><small>{esc(main["circuit"])} · {date}</small></div>'
+            f'<div class="grid">{grid}</div><div class="res">{res}</div>'
+            f'<div class="pts">{pts:g}<small> pts</small></div><div class="ic">{icons}</div>'
+            f'<div class="wn">{winner}</div></div>')
+
+
 def render_all_races() -> None:
+    st.markdown(RACES_CSS, unsafe_allow_html=True)
     st.markdown('<div class="eyebrow">The complete record</div><div class="page-title">Every race</div>'
-                '<div class="page-sub">Every Grand Prix and sprint of his career. Filter, sort, download.</div>',
+                '<div class="page-sub">Every Grand Prix and sprint of his career, season by season.</div>',
                 unsafe_allow_html=True)
     r = career.races().copy()
     years = sorted(r["year"].unique())
-    c1, c2, c3, c4 = st.columns([2, 1.3, 1.3, 1.6])
+    st.markdown('<div class="rl-filters">', unsafe_allow_html=True)
+    c1, c2, c3, c4 = st.columns([2.2, 1.4, 1.4, 1.2])
     y0, y1 = c1.select_slider("Seasons", options=years, value=(years[0], years[-1]))
-    cats = c2.multiselect("Class", CAT_ORDER, default=CAT_ORDER)
-    sessions = c3.multiselect("Session", ["Grand Prix", "Sprint"], default=["Grand Prix"])
-    outcome = c4.selectbox("Result", ["Any", "Wins", "Podiums", "Poles", "DNF", "Missed"])
-    sess_codes = {"Grand Prix": "RAC", "Sprint": "SPR"}
-    r = r[(r["year"] >= y0) & (r["year"] <= y1) & r["category"].isin(cats)
-          & r["session"].isin([sess_codes[s] for s in sessions])]
-    r = {"Any": r, "Wins": r[r["win"] == True], "Podiums": r[r["podium"] == True], "Poles": r[r["pole"]],  # noqa: E712
-         "DNF": r[r["result"] == "DNF"], "Missed": r[r["result"].isin(["Absent", "DNS"])]}[outcome]
-    view = pd.DataFrame({
-        "Date": r["date"].dt.date, "Season": r["year"], "Rnd": r["round"], "Class": r["category"],
-        "Session": r["session"].map({"RAC": "GP", "SPR": "Sprint"}), "Flag": r["country"].map(circuits.flag_url),
-        "Event": r["event"], "Circuit": r["circuit"], "Bike": r["constructor"],
-        "Grid": r["grid"], "Result": [result_label(x) for x in r.to_dict("records")],
-        "Pts": r["points"], "Pole": r["pole"].map(lambda b: "●" if b else ""),
-        "Fast lap": r["fastest_lap"].map(lambda b: "●" if b else ""), "Winner": r["winner"],
-    }).iloc[::-1]
-    st.markdown(f'<div class="page-sub"><b>{len(view)}</b> sessions · <b>{int((r["win"] == True).sum())}</b> wins · '  # noqa: E712
-                f'<b>{int((r["podium"] == True).sum())}</b> podiums</div>', unsafe_allow_html=True)  # noqa: E712
-    st.dataframe(view, hide_index=True, width="stretch", height=640, row_height=34,
-                 column_config={"Flag": st.column_config.ImageColumn("", width="small"),
-                                "Season": st.column_config.NumberColumn(format="%d", width="small"),
-                                "Rnd": st.column_config.NumberColumn(width="small"),
-                                "Grid": st.column_config.NumberColumn(format="%d", width="small"),
-                                "Pts": st.column_config.NumberColumn(format="%g", width="small")})
-    st.download_button("Download CSV", view.drop(columns=["Flag"]).to_csv(index=False).encode("utf-8"),
-                       "marquez_races.csv", "text/csv")
+    cat = c2.segmented_control("Class", ["All", *CAT_ORDER], default="All")
+    sess = c3.segmented_control("Sessions", ["GP", "GP + Sprint"], default="GP + Sprint")
+    outcome = c4.selectbox("Show", ["All races", "Wins", "Podiums", "Poles", "DNF", "Missed"])
+    view_mode = st.segmented_control("View", ["Race log", "Table"], default="Race log", label_visibility="collapsed")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    r = r[(r["year"] >= y0) & (r["year"] <= y1)]
+    if cat and cat != "All":
+        r = r[r["category"] == cat]
+    if sess != "GP + Sprint":
+        r = r[r["session"] == "RAC"]
+    keep = {"All races": r["year"] > 0, "Wins": r["win"] == True, "Podiums": r["podium"] == True,  # noqa: E712
+            "Poles": r["pole"] == True, "DNF": r["result"] == "DNF",  # noqa: E712
+            "Missed": r["result"].isin(["Absent", "DNS"])}[outcome]
+    r = r[keep.fillna(False)]
+    gps = r[r["session"] == "RAC"]
+    st.markdown(f'<div class="page-sub"><b>{len(gps)}</b> Grands Prix · <b>{int((gps["win"] == True).sum())}</b> wins · '  # noqa: E712
+                f'<b>{int((gps["podium"] == True).sum())}</b> podiums · <b>{int(gps["pole"].sum())}</b> poles'  # noqa: E712
+                + (f' · <b>{int((r["session"] == "SPR").sum())}</b> sprints' if (r["session"] == "SPR").any() else "")
+                + '</div>', unsafe_allow_html=True)
+    if r.empty:
+        st.info("No race matches these filters.")
+        return
+
+    if view_mode == "Table":
+        view = pd.DataFrame({
+            "Date": r["date"].dt.date, "Season": r["year"], "Rnd": r["round"], "Class": r["category"],
+            "Session": r["session"].map({"RAC": "GP", "SPR": "Sprint"}), "Flag": r["country"].map(circuits.flag_url),
+            "Event": r["event"], "Circuit": r["circuit"], "Bike": r["constructor"].fillna(""),
+            "Grid": r["grid"], "Result": [result_label(x) if x["result"] != "Absent" else "Missed"
+                                          for x in r.to_dict("records")],
+            "Pts": r["points"].fillna(0), "Pole": r["pole"].map(lambda b: "●" if b else ""),
+            "Fast lap": r["fastest_lap"].map(lambda b: "●" if b else ""), "Winner": r["winner"].fillna(""),
+        }).iloc[::-1]
+        st.dataframe(view, hide_index=True, width="stretch", height=640, row_height=34,
+                     column_config={"Flag": st.column_config.ImageColumn("", width=40),
+                                    "Season": st.column_config.NumberColumn(format="%d", width="small"),
+                                    "Rnd": st.column_config.NumberColumn(width="small"),
+                                    "Grid": st.column_config.NumberColumn(format="%d", width="small"),
+                                    "Pts": st.column_config.NumberColumn(format="%g", width="small")})
+        st.download_button("Download CSV", view.drop(columns=["Flag"]).to_csv(index=False).encode("utf-8"),
+                           "marquez_races.csv", "text/csv")
+        return
+
+    st.markdown(
+        '<div class="rl-legend">'
+        f'<span>{result_badge({"result": "Finished", "position": 1}, True)} win</span>'
+        f'<span>{result_badge({"result": "Finished", "position": 2}, True)} podium</span>'
+        f'<span>{result_badge({"result": "Finished", "position": 7}, True)} points</span>'
+        f'<span>{result_badge({"result": "DNF"}, True)} retired</span>'
+        f'<span>{result_badge({"result": "Absent"}, True)} missed (injury)</span>'
+        "<span><b style='color:#F5C542'>POLE</b>&nbsp;pole position</span>"
+        "<span><b style='color:#B084FF'>FL</b>&nbsp;fastest lap</span></div>", unsafe_allow_html=True)
+
+    seasons = career.seasons().set_index("year")
+    newest_first = st.toggle("Newest first", value=True)
+    for year in sorted(r["year"].unique(), reverse=newest_first):
+        yr = r[r["year"] == year]
+        srow = seasons.loc[year]
+        tc = design.team_color(srow["team"], srow["constructor"])
+        pos = srow["position"]
+        champ = '<span class="champ">World champion</span>' if srow["champion"] else ""
+        head = (f'<div class="rl-season" style="--tc:{tc}"><div class="y">{year}</div>'
+                f'<div class="t"><b>{esc(srow["team"] or "")}</b><small>{esc(srow["category"])} · '
+                f'{esc(srow["constructor"] or "")}{" · " + ordinal(pos) + " in the championship" if pd.notna(pos) else ""}</small></div>'
+                f'{champ}<div class="sum"><div><b>{int(srow["wins"])}</b><small>wins</small></div>'
+                f'<div><b>{int(srow["podiums"])}</b><small>podiums</small></div>'
+                f'<div><b>{int(srow["poles"])}</b><small>poles</small></div>'
+                f'<div><b>{srow["points"]:g}</b><small>points</small></div></div></div>')
+        rows = []
+        order = yr.sort_values("date", ascending=not newest_first)["round"].drop_duplicates()
+        for rnd in order:
+            sub = yr[yr["round"] == rnd]
+            gp = sub[sub["session"] == "RAC"]
+            spr = sub[sub["session"] == "SPR"]
+            rows.append(race_row(gp.iloc[0].to_dict() if len(gp) else None,
+                                 spr.iloc[0].to_dict() if len(spr) else None))
+        header = ('<div class="rl-head"><div>Rnd</div><div></div><div>Grand Prix</div><div class="hide">Grid</div>'
+                  '<div>Result</div><div style="text-align:right">Points</div><div class="hide"></div>'
+                  '<div class="hide">Winner</div></div>')
+        st.markdown(head + header + "".join(rows), unsafe_allow_html=True)
 
 
 # ---------- the story (home) ----------

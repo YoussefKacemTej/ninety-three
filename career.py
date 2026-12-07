@@ -38,7 +38,14 @@ def nice_event(name: str) -> str:
     """'Gran Premio De España' -> 'Gran Premio de España'."""
     words = (name or "").split()
     words = ["TT" if w == "Tt" else w for w in words]
-    return " ".join(w if i == 0 or w.lower() not in _SMALL else w.lower() for i, w in enumerate(words))
+    def low(i, w):
+        if i == 0:
+            return w
+        head, apo, tail = w.partition("'")
+        if apo and tail and head.lower() in ("d", "dell"):  # Dell'Emilia -> dell'Emilia
+            return head.lower() + "'" + tail
+        return w.lower() if w.lower() in _SMALL else w
+    return " ".join(low(i, w) for i, w in enumerate(words))
 
 
 @lru_cache(maxsize=1)
