@@ -1,0 +1,7 @@
+__pycache__/
+.cache/
+.env
+.streamlit/secrets.toml
+# Cropped rider photos (motogp.com): generated on first launch, not redistributed
+static/thumbs/
+static/bust/
